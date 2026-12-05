@@ -36,9 +36,28 @@ class CYD:
         self.backlight_last_activity = time.ticks_ms()
         self.backlight_enabled = True
 
+        self._flash_rgb_led()
         self._init_display()
         self._init_touch()
         self.draw_screen()
+
+    def _flash_rgb_led(self):
+
+        # The RGB LED is active-low. GPIO 4 (red) is also used for TFT reset,
+        # so flash before initializing the display.
+        self.rgb_led_pins = (
+            Pin(4, Pin.OUT),
+            Pin(16, Pin.OUT),
+            Pin(17, Pin.OUT)
+        )
+
+        for led in self.rgb_led_pins:
+            led.value(0)
+
+        time.sleep_ms(500)
+
+        for led in self.rgb_led_pins:
+            led.value(1)
 
     # -----------------------------------------
     # Initialize ILI9341 display
