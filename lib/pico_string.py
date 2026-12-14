@@ -59,23 +59,12 @@ class PicoWStringClient:
         self._char_uuid = bluetooth.UUID(CHAR_UUID)
         self._ble = bluetooth.BLE()
 
-        # Ask for enough MTU to carry the server's full command buffer. If this
-        # option is unavailable, the client falls back to the default MTU.
-        try:
-            self._ble.config(mtu=SERVER_MAX_COMMAND_BYTES + 3)
-        except (AttributeError, OSError, TypeError, ValueError):
-            pass
-
-        self._ble.active(True)
-        self._ble.irq(self._irq)
-
         self._peer = None
         self._scan_done = False
         self._conn_handle = None
         self._connected = False
         self._disconnected = False
         self._connect_done = False
-        self._connect_status = 0
         self._service = None
         self._service_done = False
         self._service_status = 0
@@ -87,6 +76,17 @@ class PicoWStringClient:
         self._mtu_done = False
         self._mtu = DEFAULT_ATT_MTU
         self.max_payload = DEFAULT_ATT_MTU - 3
+        self._activate()
+
+    def _activate(self):
+        self._ble.active(True)
+        self._ble.irq(self._irq)
+
+        # Ask for enough MTU to carry the server's full command buffer.
+        try:
+            self._ble.config(mtu=SERVER_MAX_COMMAND_BYTES + 3)
+        except (AttributeError, OSError, TypeError, ValueError):
+            pass
 
     def _irq(self, event, data):
         if event == _IRQ_SCAN_RESULT:
@@ -101,13 +101,15 @@ class PicoWStringClient:
             self._connected = True
             self._disconnected = False
             self._connect_done = True
-            self._connect_status = 0
         elif event == _IRQ_PERIPHERAL_DISCONNECT:
-            conn_handle, _addr_type, _addr = data
+            conn_handle, addr_type, _addr = data
             if conn_handle == self._conn_handle:
                 self._connected = False
                 self._disconnected = True
                 self._conn_handle = None
+            elif self._conn_handle is None and addr_type == 0xff:
+                # NimBLE reports a failed connection as a disconnect without a peer.
+                self._connect_done = True
         elif event == _IRQ_GATTC_SERVICE_RESULT:
             conn_handle, start_handle, end_handle, uuid = data
             if conn_handle == self._conn_handle and uuid == self._service_uuid:
@@ -177,10 +179,15 @@ class PicoWStringClient:
         if self._connected and self._characteristic is not None:
             return self
 
+        if not self._ble.active():
+            self._activate()
+
         timeout_ms = self.timeout_ms if timeout_ms is None else timeout_ms
         self._peer = None
         self._scan_done = False
         self._disconnected = False
+        self._mtu = DEFAULT_ATT_MTU
+        self.max_payload = DEFAULT_ATT_MTU - 3
 
         try:
             # The server advertises its name, but not its service UUID.
@@ -189,14 +196,21 @@ class PicoWStringClient:
                 self._wait("_peer", timeout_ms, "device scan")
             finally:
                 self._ble.gap_scan(None)
+            self._wait("_scan_done", timeout_ms, "scan stop")
 
             self._connect_done = False
-            self._connect_status = 0
             addr_type, addr = self._peer
-            self._ble.gap_connect(addr_type, addr)
-            self._wait("_connect_done", timeout_ms, "connection")
-            if self._connect_status:
-                raise OSError("BLE connection failed: {}".format(self._connect_status))
+            self._ble.gap_connect(addr_type, addr, timeout_ms)
+            try:
+                self._wait("_connect_done", timeout_ms, "connection")
+            except BLETimeoutError:
+                try:
+                    self._ble.gap_connect(None)
+                except OSError:
+                    pass  # The controller may have already ended the attempt.
+                raise
+            if not self._connected:
+                raise OSError("Could not establish BLE link to Pico W")
 
             self._discover_characteristic(timeout_ms)
             self._exchange_mtu(timeout_ms)
@@ -342,7 +356,9 @@ class PicoWStringClient:
 
     def deinit(self):
         """Disconnect and disable BLE."""
-        self.disconnect()
-        self._ble.gap_scan(None)
-        self._ble.irq(None)
-        self._ble.active(False)
+        if self._ble.active():
+            self.disconnect()
+            try:
+                self._ble.irq(None)
+            finally:
+                self._ble.active(False)

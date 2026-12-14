@@ -18,9 +18,10 @@ class CYD:
     Button presses return their callback_id.
     """
 
-    def __init__(self, callback=None):
+    def __init__(self, callback=None, backlight_callback=None):
 
         self.callback = callback
+        self.backlight_callback = backlight_callback
 
         self.buttons = []
         self.screen_id = None
@@ -34,7 +35,7 @@ class CYD:
         
         self.backlight_timeout_ms = None
         self.backlight_last_activity = time.ticks_ms()
-        self.backlight_enabled = True
+        self.backlight_enabled = False
 
         self._flash_rgb_led()
         self._init_display()
@@ -86,16 +87,25 @@ class CYD:
         )
 
         self.backlight = Pin(21, Pin.OUT)
-        self.set_backlight(True)
+        # Set the pin directly: firing the backlight callback here would
+        # run before the CYD object is fully constructed.
+        self.backlight.value(1)
+        self.backlight_enabled = True
+        self.backlight_last_activity = time.ticks_ms()
 
     def set_backlight(self, enabled):
         """Turn the display backlight on or off."""
 
-        self.backlight_enabled = bool(enabled)
-        self.backlight.value(1 if self.backlight_enabled else 0)
+        enabled = bool(enabled)
+        changed = enabled != self.backlight_enabled
+        self.backlight_enabled = enabled
+        self.backlight.value(1 if enabled else 0)
 
-        if self.backlight_enabled:
+        if enabled:
             self.backlight_last_activity = time.ticks_ms()
+
+        if changed and self.backlight_callback is not None:
+            self.backlight_callback(enabled)
 
     def _check_backlight_timeout(self):
 
