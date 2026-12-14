@@ -6,6 +6,7 @@ from machine import Pin
 
 WAKE_PIN = 35
 LIGHTSLEEP_AFTER_MS = 2 * 60 * 1000
+MAX_CONNECTION_ATTEMPTS = 3
 
 bit0 = Pin(22, Pin.IN)
 bit1 = Pin(27, Pin.IN)
@@ -23,15 +24,25 @@ def read_button_code():
 def connect_remote():
     global last_connection_failure
 
-    try:
-        remote.connect()
-    except (OSError, BLETimeoutError) as error:
-        print("Bluetooth connection failed:", error)
-        remote.deinit()
-        last_connection_failure = time.ticks_ms()
-        return False
+    if remote.is_connected():
+        return True
+
+    for attempt in range(1, MAX_CONNECTION_ATTEMPTS + 1):
+        cyd.show_connection_status(attempt, MAX_CONNECTION_ATTEMPTS)
+        try:
+            remote.connect()
+        except (OSError, BLETimeoutError) as error:
+            print("Bluetooth connection failed:", error)
+            remote.deinit()
+            if attempt == MAX_CONNECTION_ATTEMPTS:
+                last_connection_failure = time.ticks_ms()
+                cyd.draw_screen()
+                return False
+        else:
+            break
 
     last_connection_failure = None
+    cyd.draw_screen()
     return True
 
 
@@ -105,6 +116,7 @@ while True:
         time.ticks_ms(), last_button_activity
     ) >= LIGHTSLEEP_AFTER_MS:
         enter_lightsleep()
+        cyd.reopen_last_screen()
         # Restart the idle timer from the moment we woke up.
         last_button_activity = time.ticks_ms()
 

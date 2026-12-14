@@ -174,9 +174,13 @@ class PicoWStringClient:
                 raise BLETimeoutError("Timed out during " + operation)
             time.sleep_ms(10)
 
+    def is_connected(self):
+        """Return whether the BLE link and writable characteristic are ready."""
+        return self._connected and self._characteristic is not None
+
     def connect(self, timeout_ms=None):
         """Scan for the named Pico W, connect, and discover its writable char."""
-        if self._connected and self._characteristic is not None:
+        if self.is_connected():
             return self
 
         if not self._ble.active():

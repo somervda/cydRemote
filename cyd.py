@@ -25,6 +25,7 @@ class CYD:
 
         self.buttons = []
         self.screen_id = None
+        self.last_screen_filename = None
 
         self.width = 320
         self.height = 240
@@ -204,6 +205,31 @@ class CYD:
 
         for button in self.buttons:
             self.draw_button(button)
+
+    def show_connection_status(self, attempt, total_attempts):
+        """Show a static status while the BLE connection is pending."""
+        background = color565(0, 0, 0)
+        foreground = color565(255, 255, 255)
+        center_x = self.width // 2
+
+        self.display.clear(background)
+
+        waiting = "Waiting to connect"
+        self.display.draw_text8x8(
+            max(0, center_x - len(waiting) * 4),
+            100,
+            waiting,
+            foreground,
+            background=background
+        )
+        iteration = "Attempt {} of {}".format(attempt, total_attempts)
+        self.display.draw_text8x8(
+            max(0, center_x - len(iteration) * 4),
+            124,
+            iteration,
+            foreground,
+            background=background
+        )
 
     # -----------------------------------------
     # Clear screen and write a line of text
@@ -387,11 +413,20 @@ class CYD:
     def change_screen(self, filename, timeout=60):
 
         self.touch_active = False
+        self.last_screen_filename = filename
         self.load_screen(filename)
         self.backlight_timeout_ms = (
             None if timeout is None else int(timeout * 1000)
         )
         self.set_backlight(True)
+
+    def reopen_last_screen(self):
+        """Wake the display and redraw the most recently opened screen."""
+        if self.last_screen_filename is None:
+            return
+
+        self.set_backlight(True)
+        self.load_screen(self.last_screen_filename)
 
     # -----------------------------------------
     # List available buttons
