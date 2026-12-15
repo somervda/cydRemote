@@ -5,8 +5,11 @@ from machine import lightsleep
 from machine import Pin
 
 WAKE_PIN = 35
-LIGHTSLEEP_AFTER_MS = 2 * 60 * 1000
+LIGHTSLEEP_AFTER_MS = 10 * 60 * 1000
 MAX_CONNECTION_ATTEMPTS = 3
+
+last_button_code = 0
+last_button_time = 0
 
 bit0 = Pin(22, Pin.IN)
 bit1 = Pin(27, Pin.IN)
@@ -18,10 +21,21 @@ from cyd import CYD
 from pico_string import BLETimeoutError, PicoWStringClient
 
 def read_button_code():
-    # Returns an integer based on the values of gpio 22,27,35
-    return bit0.value() | (bit1.value() << 1) | (bit2.value() << 2)
+    # Returns an integer based on the values of gpio 22,27,35.
+    # Debounces: if the same button code is seen again within 500ms,
+    # it is ignored and 0 is returned instead.
+    global last_button_code, last_button_time
+
+    code = bit0.value() | (bit1.value() << 1) | (bit2.value() << 2)
+    now = time.ticks_ms()
+    if code == last_button_code and time.ticks_diff(now, last_button_time) < 500:
+        return 0
+    last_button_code = code
+    last_button_time = now
+    return code
 
 def connect_remote():
+    """Connect to the Pico W over BLE with retries; True if connected."""
     global last_connection_failure
 
     if remote.is_connected():
@@ -47,6 +61,7 @@ def connect_remote():
 
 
 def handle_backlight(enabled):
+    """Wake display and reconnect BLE when backlight turns on, or shut both down."""
     print("handle_backlight",enabled)
     if enabled:
         cyd.display.sleep(False)
@@ -61,6 +76,9 @@ def handle_backlight(enabled):
 def enter_lightsleep():
     """Sleep until GPIO 35 goes high."""
     print("enter_lightsleep")
+    # Shut BLE down cleanly so the link can be re-established from
+    # scratch after waking instead of resuming a suspended connection.
+    remote.deinit()
     esp32.wake_on_ext1((bit2,), esp32.WAKEUP_ANY_HIGH)
     lightsleep()
 
@@ -68,6 +86,7 @@ def enter_lightsleep():
 
 
 def handle_button(callback_id):
+    """Handle a touchscreen button press, sending the IR command if it is one."""
 
     global last_button_activity
     last_button_activity = time.ticks_ms()
@@ -91,6 +110,21 @@ def handle_button(callback_id):
             print("Bluetooth send failed:", error)
     else:
         print("Unknown action:", callback_id)
+
+
+def process_button_code(button_code):
+    """Send the IR command for a physical button code."""
+
+    if button_code == 1:
+        handle_button("IR Y VU")
+    elif button_code == 2:
+        handle_button("IR Y VM")
+    elif button_code == 3:
+        handle_button("IR Y VD")
+    elif button_code == 0:
+        pass
+    else:
+        print("Unknown button code:", button_code)
 
 
 remote = PicoWStringClient()
@@ -117,11 +151,12 @@ while True:
     ) >= LIGHTSLEEP_AFTER_MS:
         enter_lightsleep()
         cyd.reopen_last_screen()
+        # If the backlight was already on before sleep, the backlight
+        # callback won't fire, so reconnect BLE explicitly.
+        connect_remote()
         # Restart the idle timer from the moment we woke up.
         last_button_activity = time.ticks_ms()
 
-    b= read_button_code()
-    if b>0:
-        print(b)
+    process_button_code(read_button_code())
 
     time.sleep_ms(20)
