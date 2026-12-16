@@ -7,9 +7,18 @@ from machine import Pin
 WAKE_PIN = 35
 LIGHTSLEEP_AFTER_MS = 10 * 60 * 1000
 MAX_CONNECTION_ATTEMPTS = 3
+BUTTON_STABLE_SAMPLES = 3  # About 40 ms from the first sample at a 20 ms poll interval.
+BUTTON_REPEAT_MS = 300
+GPIO_BUTTON_COMMANDS = {
+    1: "IR Y VU",
+    2: "IR Y VM",
+    3: "IR Y VD",
+}
 
-last_button_code = 0
-last_button_time = 0
+sampled_button_code = 0
+button_sample_count = 0
+active_button_code = 0
+last_button_press_ms = 0
 
 bit0 = Pin(22, Pin.IN)
 bit1 = Pin(27, Pin.IN)
@@ -21,17 +30,35 @@ from cyd import CYD
 from pico_string import BLETimeoutError, PicoWStringClient
 
 def read_button_code():
-    # Returns an integer based on the values of gpio 22,27,35.
-    # Debounces: if the same button code is seen again within 500ms,
-    # it is ignored and 0 is returned instead.
-    global last_button_code, last_button_time
+    """Return a debounced press or a repeat of the same held button."""
+    global sampled_button_code, button_sample_count
+    global active_button_code, last_button_press_ms
 
     code = bit0.value() | (bit1.value() << 1) | (bit2.value() << 2)
-    now = time.ticks_ms()
-    if code == last_button_code and time.ticks_diff(now, last_button_time) < 500:
+    if code != sampled_button_code:
+        sampled_button_code = code
+        button_sample_count = 0
+
+    if button_sample_count < BUTTON_STABLE_SAMPLES:
+        button_sample_count += 1
+    if button_sample_count < BUTTON_STABLE_SAMPLES:
         return 0
-    last_button_code = code
-    last_button_time = now
+
+    if code == 0:
+        active_button_code = 0
+        return 0
+
+    now = time.ticks_ms()
+    if active_button_code != 0:
+        # Ignore other codes until release, even if they persist long enough
+        # to pass debounce (for example, volume down releasing through mute).
+        if code != active_button_code or code not in GPIO_BUTTON_COMMANDS:
+            return 0
+        if time.ticks_diff(now, last_button_press_ms) < BUTTON_REPEAT_MS:
+            return 0
+
+    active_button_code = code
+    last_button_press_ms = now
     return code
 
 def connect_remote():
@@ -61,7 +88,7 @@ def connect_remote():
 
 
 def handle_backlight(enabled):
-    """Wake display and reconnect BLE when backlight turns on, or shut both down."""
+    """Wake or sleep the display without disconnecting BLE."""
     print("handle_backlight",enabled)
     if enabled:
         cyd.display.sleep(False)
@@ -69,7 +96,6 @@ def handle_backlight(enabled):
         time.sleep_ms(120)
         connect_remote()
     else:
-        remote.deinit()
         cyd.display.sleep(True)
 
 
@@ -86,7 +112,7 @@ def enter_lightsleep():
 
 
 def handle_button(callback_id):
-    """Handle a touchscreen button press, sending the IR command if it is one."""
+    """Handle a button press, sending the IR command if it is one."""
 
     global last_button_activity
     last_button_activity = time.ticks_ms()
@@ -113,18 +139,18 @@ def handle_button(callback_id):
 
 
 def process_button_code(button_code):
-    """Send the IR command for a physical button code."""
+    """Wake the display and send the IR command for a physical button code."""
 
-    if button_code == 1:
-        handle_button("IR Y VU")
-    elif button_code == 2:
-        handle_button("IR Y VM")
-    elif button_code == 3:
-        handle_button("IR Y VD")
-    elif button_code == 0:
-        pass
-    else:
+    if button_code == 0:
+        return
+
+    command = GPIO_BUTTON_COMMANDS.get(button_code)
+    if command is None:
         print("Unknown button code:", button_code)
+        return
+
+    cyd.set_backlight(True)
+    handle_button(command)
 
 
 remote = PicoWStringClient()
