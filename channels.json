@@ -191,6 +191,23 @@
         "background_color": "#1976D2",
         "text_color": "#FFFFFF"
       }
+    },
+    {
+      "id": "Gem",
+      "label": "Gem",
+      "callback_id": "IR T 6,T 5,T 8",
+      "position": {
+        "x": 250,
+        "y": 130
+      },
+      "size": {
+        "width": 60,
+        "height": 40
+      },
+      "style": {
+        "background_color": "#1976D2",
+        "text_color": "#FFFFFF"
+      }
     }
   ]
 }

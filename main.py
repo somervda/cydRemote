@@ -1,1 +1,1 @@
-import menu.py
+import menu

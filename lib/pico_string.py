@@ -107,6 +107,7 @@ class PicoWStringClient:
                 self._connected = False
                 self._disconnected = True
                 self._conn_handle = None
+                self._characteristic = None
             elif self._conn_handle is None and addr_type == 0xff:
                 # NimBLE reports a failed connection as a disconnect without a peer.
                 self._connect_done = True
@@ -316,16 +317,23 @@ class PicoWStringClient:
 
         self._write_done = False
         self._write_status = 0
-        self._ble.gattc_write(
-            self._conn_handle, self._characteristic, encoded, 1
-        )
-        self._wait(
-            "_write_done",
-            self.timeout_ms if timeout_ms is None else timeout_ms,
-            "characteristic write",
-        )
-        if self._write_status:
-            raise OSError("BLE write failed: {}".format(self._write_status))
+        conn_handle = self._conn_handle
+        value_handle = self._characteristic
+        try:
+            if conn_handle is None or value_handle is None:
+                raise OSError("BLE connection was lost before characteristic write")
+            self._ble.gattc_write(conn_handle, value_handle, encoded, 1)
+            self._wait(
+                "_write_done",
+                self.timeout_ms if timeout_ms is None else timeout_ms,
+                "characteristic write",
+            )
+            if self._write_status:
+                raise OSError("BLE write failed: {}".format(self._write_status))
+        except (OSError, BLETimeoutError):
+            # The next command reconnects. A timed-out write may already have run.
+            self.deinit()
+            raise
         return True
 
     def send_key(self, operation, key, timeout_ms=None):
@@ -347,8 +355,8 @@ class PicoWStringClient:
         self._disconnected = False
         conn_handle = self._conn_handle
         try:
-            self._ble.gap_disconnect(conn_handle)
-            self._wait("_disconnected", timeout_ms, "disconnect")
+            if conn_handle is not None and self._ble.gap_disconnect(conn_handle):
+                self._wait("_disconnected", timeout_ms, "disconnect")
         except (OSError, BLETimeoutError):
             # Clear local state even if the peer disappeared without an IRQ.
             pass

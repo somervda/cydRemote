@@ -1,12 +1,15 @@
 
 import time
 import esp32
-from machine import lightsleep
-from machine import Pin
+from machine import EXT1_WAKE, Pin, lightsleep, wake_reason
 
-WAKE_PIN = 35
+from cyd import CYD
+from pico_string import BLETimeoutError, PicoWStringClient
+
 LIGHTSLEEP_AFTER_MS = 10 * 60 * 1000
+LIGHTSLEEP_RETRY_MS = 5_000
 MAX_CONNECTION_ATTEMPTS = 3
+BUTTON_POLL_MS = 20
 BUTTON_STABLE_SAMPLES = 3  # About 40 ms from the first sample at a 20 ms poll interval.
 BUTTON_REPEAT_MS = 300
 GPIO_BUTTON_COMMANDS = {
@@ -14,6 +17,7 @@ GPIO_BUTTON_COMMANDS = {
     2: "IR Y VM",
     3: "IR Y VD",
 }
+WAKE_BUTTON_CODES = (4, 5)
 
 sampled_button_code = 0
 button_sample_count = 0
@@ -22,19 +26,19 @@ last_button_press_ms = 0
 
 bit0 = Pin(22, Pin.IN)
 bit1 = Pin(27, Pin.IN)
-bit2 = Pin(WAKE_PIN, Pin.IN)
+bit2 = Pin(35, Pin.IN)
 
 
+def gpio_button_code():
+    return bit0.value() | (bit1.value() << 1) | (bit2.value() << 2)
 
-from cyd import CYD
-from pico_string import BLETimeoutError, PicoWStringClient
 
 def read_button_code():
     """Return a debounced press or a repeat of the same held button."""
     global sampled_button_code, button_sample_count
     global active_button_code, last_button_press_ms
 
-    code = bit0.value() | (bit1.value() << 1) | (bit2.value() << 2)
+    code = gpio_button_code()
     if code != sampled_button_code:
         sampled_button_code = code
         button_sample_count = 0
@@ -61,9 +65,9 @@ def read_button_code():
     last_button_press_ms = now
     return code
 
+
 def connect_remote():
     """Connect to the Pico W over BLE with retries; True if connected."""
-    global last_connection_failure
 
     if remote.is_connected():
         return True
@@ -75,40 +79,55 @@ def connect_remote():
         except (OSError, BLETimeoutError) as error:
             print("Bluetooth connection failed:", error)
             remote.deinit()
-            if attempt == MAX_CONNECTION_ATTEMPTS:
-                last_connection_failure = time.ticks_ms()
-                cyd.draw_screen()
-                return False
         else:
-            break
+            cyd.draw_screen()
+            return True
 
-    last_connection_failure = None
     cyd.draw_screen()
-    return True
+    return False
 
 
 def handle_backlight(enabled):
-    """Wake or sleep the display without disconnecting BLE."""
+    """Wake or sleep the display independently of BLE."""
     print("handle_backlight",enabled)
     if enabled:
         cyd.display.sleep(False)
         # Give the ILI9341 time to settle before polling resumes.
         time.sleep_ms(120)
-        connect_remote()
     else:
         cyd.display.sleep(True)
 
 
+def configure_wake_pin():
+    wake_on_gpio = getattr(esp32, "wake_on_gpio", None)
+    if wake_on_gpio is not None:
+        # Clear any GPIO wake mask left over from a previous run.
+        wake_on_gpio((), esp32.WAKEUP_ANY_HIGH)
+    esp32.wake_on_ext1((bit2,), esp32.WAKEUP_ANY_HIGH)
+
+
 def enter_lightsleep():
-    """Sleep until GPIO 35 goes high."""
-    print("enter_lightsleep")
+    """Return True only when the ESP32 reports a GPIO35 EXT1 wake."""
     # Shut BLE down cleanly so the link can be re-established from
     # scratch after waking instead of resuming a suspended connection.
     remote.deinit()
-    esp32.wake_on_ext1((bit2,), esp32.WAKEUP_ANY_HIGH)
-    lightsleep()
+    if bit2.value():
+        print("Light sleep deferred: GPIO35 is already high")
+        return False
 
+    cyd.set_backlight(False)
+    print("Entering light sleep (GPIO35 wake)")
+    started = time.ticks_ms()
+    try:
+        lightsleep()
+    except OSError as error:
+        print("Light sleep failed:", error)
+        return False
 
+    reason = wake_reason()
+    elapsed = time.ticks_diff(time.ticks_ms(), started)
+    print("Light sleep returned after", elapsed, "ms; wake reason:", reason)
+    return reason == EXT1_WAKE
 
 
 def handle_button(callback_id):
@@ -119,12 +138,6 @@ def handle_button(callback_id):
 
     print("Button pressed:", callback_id)
     if callback_id.startswith("IR "):
-        # If wake just failed, let the next tap retry instead of blocking twice.
-        if (
-            last_connection_failure is not None
-            and time.ticks_diff(time.ticks_ms(), last_connection_failure) < 250
-        ):
-            return
         if not connect_remote():
             return
 
@@ -140,8 +153,14 @@ def handle_button(callback_id):
 
 def process_button_code(button_code):
     """Wake the display and send the IR command for a physical button code."""
+    global last_button_activity
 
     if button_code == 0:
+        return
+
+    if button_code in WAKE_BUTTON_CODES:
+        last_button_activity = time.ticks_ms()
+        cyd.set_backlight(True)
         return
 
     command = GPIO_BUTTON_COMMANDS.get(button_code)
@@ -154,9 +173,10 @@ def process_button_code(button_code):
 
 
 remote = PicoWStringClient()
-last_connection_failure = None
 last_button_activity = time.ticks_ms()
+sleep_retry_at = None
 cyd = CYD(callback=handle_button, backlight_callback=handle_backlight)
+configure_wake_pin()
 
 # Load and display buttons immediately before polling starts.
 cyd.change_screen("channels.json")
@@ -170,19 +190,21 @@ print("Buttons:", cyd.list_buttons())
 while True:
 
     cyd.poll()
-
-    # After 10 minutes with no button presses, go to lightsleep.
-    if time.ticks_diff(
-        time.ticks_ms(), last_button_activity
-    ) >= LIGHTSLEEP_AFTER_MS:
-        enter_lightsleep()
-        cyd.reopen_last_screen()
-        # If the backlight was already on before sleep, the backlight
-        # callback won't fire, so reconnect BLE explicitly.
-        connect_remote()
-        # Restart the idle timer from the moment we woke up.
-        last_button_activity = time.ticks_ms()
-
     process_button_code(read_button_code())
 
-    time.sleep_ms(20)
+    now = time.ticks_ms()
+    if sleep_retry_at is not None and time.ticks_diff(now, sleep_retry_at) >= 0:
+        sleep_retry_at = None
+
+    if (
+        sleep_retry_at is None
+        and time.ticks_diff(now, last_button_activity) >= LIGHTSLEEP_AFTER_MS
+    ):
+        if enter_lightsleep():
+            last_button_activity = time.ticks_ms()
+            cyd.reopen_last_screen()
+            connect_remote()
+        else:
+            sleep_retry_at = time.ticks_add(time.ticks_ms(), LIGHTSLEEP_RETRY_MS)
+
+    time.sleep_ms(BUTTON_POLL_MS)
