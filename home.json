@@ -1,0 +1,30 @@
+{
+  "screen_id": "home",
+  "resolution": { "width": 320, "height": 240 },
+  "buttons": [
+    {
+      "id": "fios",
+      "label": "Fios",
+      "callback_id": "SCREEN channels.json",
+      "position": { "x": 10, "y": 10 },
+      "size": { "width": 300, "height": 60 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "dvd",
+      "label": "DVD",
+      "callback_id": "SCREEN dvd.json",
+      "position": { "x": 10, "y": 90 },
+      "size": { "width": 300, "height": 60 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "receiver",
+      "label": "Receiver",
+      "callback_id": "SCREEN receiver.json",
+      "position": { "x": 10, "y": 170 },
+      "size": { "width": 300, "height": 60 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    }
+  ]
+}

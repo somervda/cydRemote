@@ -1,0 +1,79 @@
+{
+  "screen_id": "dvd",
+  "swap_with": "dvd2.json",
+  "resolution": { "width": 320, "height": 240 },
+  "buttons": [
+    {
+      "id": "play",
+      "label": "Play",
+      "callback_id": "IR D Play",
+      "position": { "x": 10, "y": 10 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "pause",
+      "label": "Pause",
+      "callback_id": "IR D Pause",
+      "position": { "x": 90, "y": 10 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "stop",
+      "label": "Stop",
+      "callback_id": "IR D Stop",
+      "position": { "x": 170, "y": 10 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "fwd",
+      "label": "Fwd",
+      "callback_id": "IR D Fwd",
+      "position": { "x": 250, "y": 10 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "back",
+      "label": "Back",
+      "callback_id": "IR D Back",
+      "position": { "x": 10, "y": 70 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "next",
+      "label": "Next",
+      "callback_id": "IR D Next",
+      "position": { "x": 90, "y": 70 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "prev",
+      "label": "Prev",
+      "callback_id": "IR D Prev",
+      "position": { "x": 170, "y": 70 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "open",
+      "label": "Open",
+      "callback_id": "IR D Open",
+      "position": { "x": 250, "y": 70 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "pwr",
+      "label": "Pwr",
+      "callback_id": "IR D Pwr",
+      "position": { "x": 10, "y": 130 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    }
+  ]
+}

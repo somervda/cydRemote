@@ -1,0 +1,70 @@
+{
+  "screen_id": "receiver",
+  "resolution": { "width": 320, "height": 240 },
+  "buttons": [
+    {
+      "id": "hdmi",
+      "label": "HDMI 1",
+      "callback_id": "IR Y hdmi1",
+      "position": { "x": 10, "y": 10 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "hdmi2",
+      "label": "HDMI 2",
+      "callback_id": "IR Y hdmi2",
+      "position": { "x": 90, "y": 10 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "hdmi3",
+      "label": "HDMI 3",
+      "callback_id": "IR Y hdmi3",
+      "position": { "x": 170, "y": 10 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "hdmi4",
+      "label": "HDMI 4",
+      "callback_id": "IR Y hdmi4",
+      "position": { "x": 250, "y": 10 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "callback_id": "IR Y Display",
+      "position": { "x": 10, "y": 70 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "vol_up",
+      "label": "Vol Up",
+      "callback_id": "IR Y VU",
+      "position": { "x": 90, "y": 70 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "mute",
+      "label": "Mute",
+      "callback_id": "IR Y VM",
+      "position": { "x": 170, "y": 70 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "vol_down",
+      "label": "Vol Down",
+      "callback_id": "IR Y VD",
+      "position": { "x": 240, "y": 70 },
+      "size": { "width": 70, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    }
+  ]
+}

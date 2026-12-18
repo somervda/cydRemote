@@ -1,0 +1,95 @@
+{
+  "screen_id": "fios",
+  "swap_with": "channels.json",
+  "resolution": { "width": 320, "height": 240 },
+  "buttons": [
+    {
+      "id": "cup",
+      "label": "Cup",
+      "callback_id": "IR T Cup",
+      "position": { "x": 10, "y": 10 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "cdown",
+      "label": "Cdown",
+      "callback_id": "IR T Cdown",
+      "position": { "x": 90, "y": 10 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "up",
+      "label": "Up",
+      "callback_id": "IR T Up",
+      "position": { "x": 170, "y": 10 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "down",
+      "label": "Down",
+      "callback_id": "IR T Down",
+      "position": { "x": 250, "y": 10 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "left",
+      "label": "Left",
+      "callback_id": "IR T Left",
+      "position": { "x": 10, "y": 70 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "right",
+      "label": "Right",
+      "callback_id": "IR T Right",
+      "position": { "x": 90, "y": 70 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "ok",
+      "label": "Ok",
+      "callback_id": "IR T Ok",
+      "position": { "x": 170, "y": 70 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "menu",
+      "label": "Menu",
+      "callback_id": "IR T Menu",
+      "position": { "x": 250, "y": 70 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "exit",
+      "label": "Exit",
+      "callback_id": "IR T Exit",
+      "position": { "x": 10, "y": 130 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "info",
+      "label": "Info",
+      "callback_id": "IR T Info",
+      "position": { "x": 90, "y": 130 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "guide",
+      "label": "Guide",
+      "callback_id": "IR T Guide",
+      "position": { "x": 170, "y": 130 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    }
+  ]
+}

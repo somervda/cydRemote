@@ -26,6 +26,7 @@ class CYD:
         self.buttons = []
         self.screen_id = None
         self.last_screen_filename = None
+        self.swap_with = None
 
         self.width = 320
         self.height = 240
@@ -190,6 +191,7 @@ class CYD:
         self.height = resolution.get("height", 240)
 
         self.buttons = config.get("buttons", [])
+        self.swap_with = config.get("swap_with")
 
         self.draw_screen()
 
@@ -419,6 +421,13 @@ class CYD:
             None if timeout is None else int(timeout * 1000)
         )
         self.set_backlight(True)
+
+    def swap_screen(self):
+        """Switch to this screen's swap partner, if one is defined."""
+        if self.swap_with is None:
+            return False
+        self.change_screen(self.swap_with)
+        return True
 
     def reopen_last_screen(self):
         """Wake the display and redraw the most recently opened screen."""

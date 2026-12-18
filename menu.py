@@ -9,6 +9,11 @@ from pico_string import BLETimeoutError, PicoWStringClient
 LIGHTSLEEP_AFTER_MS = 10 * 60 * 1000
 LIGHTSLEEP_RETRY_MS = 5_000
 MAX_CONNECTION_ATTEMPTS = 3
+HOME_SCREEN = "home.json"
+HOME_INPUT_COMMANDS = {
+    "channels.json": "Y hdmi1",
+    "dvd.json": "Y hdmi4",
+}
 BUTTON_POLL_MS = 20
 BUTTON_STABLE_SAMPLES = 3  # About 40 ms from the first sample at a 20 ms poll interval.
 BUTTON_REPEAT_MS = 300
@@ -131,28 +136,41 @@ def enter_lightsleep():
 
 
 def handle_button(callback_id):
-    """Handle a button press, sending the IR command if it is one."""
+    """Handle a touchscreen action or send a physical button's IR command."""
 
     global last_button_activity
     last_button_activity = time.ticks_ms()
 
     print("Button pressed:", callback_id)
-    if callback_id.startswith("IR "):
-        if not connect_remote():
-            return
+    if callback_id.startswith("SCREEN "):
+        filename = callback_id[7:]
+        input_command = None
+        if cyd.last_screen_filename == HOME_SCREEN:
+            input_command = HOME_INPUT_COMMANDS.get(filename)
+        cyd.change_screen(filename)
+        if input_command is not None:
+            send_ir_command(input_command)
+        return
 
-        command = callback_id[3:]
-        print("Sending", command)
-        try:
-            remote.send(command)
-        except (OSError, BLETimeoutError) as error:
-            print("Bluetooth send failed:", error)
+    if callback_id.startswith("IR "):
+        send_ir_command(callback_id[3:])
     else:
         print("Unknown action:", callback_id)
 
 
+def send_ir_command(command):
+    if not connect_remote():
+        return
+
+    print("Sending", command)
+    try:
+        remote.send(command)
+    except (OSError, BLETimeoutError) as error:
+        print("Bluetooth send failed:", error)
+
+
 def process_button_code(button_code):
-    """Wake the display and send the IR command for a physical button code."""
+    """Wake the display and handle a physical button press."""
     global last_button_activity
 
     if button_code == 0:
@@ -161,6 +179,10 @@ def process_button_code(button_code):
     if button_code in WAKE_BUTTON_CODES:
         last_button_activity = time.ticks_ms()
         cyd.set_backlight(True)
+        if button_code == 4:
+            cyd.swap_screen()
+        elif cyd.last_screen_filename != HOME_SCREEN:
+            cyd.change_screen(HOME_SCREEN)
         return
 
     command = GPIO_BUTTON_COMMANDS.get(button_code)
@@ -179,7 +201,7 @@ cyd = CYD(callback=handle_button, backlight_callback=handle_backlight)
 configure_wake_pin()
 
 # Load and display buttons immediately before polling starts.
-cyd.change_screen("channels.json")
+cyd.change_screen(HOME_SCREEN)
 
 # Connect BLE at startup (previously triggered by the init backlight callback).
 connect_remote()
@@ -202,8 +224,16 @@ while True:
     ):
         if enter_lightsleep():
             last_button_activity = time.ticks_ms()
+            # Capture the wake press before the display and BLE delays.
+            wake_button_code = read_button_code()
+            for _ in range(BUTTON_STABLE_SAMPLES - 1):
+                if wake_button_code:
+                    break
+                time.sleep_ms(BUTTON_POLL_MS)
+                wake_button_code = read_button_code()
             cyd.reopen_last_screen()
             connect_remote()
+            process_button_code(wake_button_code)
         else:
             sleep_retry_at = time.ticks_add(time.ticks_ms(), LIGHTSLEEP_RETRY_MS)
 

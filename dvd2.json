@@ -1,0 +1,87 @@
+{
+  "screen_id": "dvd2",
+  "swap_with": "dvd.json",
+  "resolution": { "width": 320, "height": 240 },
+  "buttons": [
+    {
+      "id": "up",
+      "label": "Up",
+      "callback_id": "IR D Up",
+      "position": { "x": 10, "y": 10 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "down",
+      "label": "Down",
+      "callback_id": "IR D Down",
+      "position": { "x": 90, "y": 10 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "left",
+      "label": "Left",
+      "callback_id": "IR D Left",
+      "position": { "x": 170, "y": 10 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "right",
+      "label": "Right",
+      "callback_id": "IR D Right",
+      "position": { "x": 250, "y": 10 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "ok",
+      "label": "Ok",
+      "callback_id": "IR D Ok",
+      "position": { "x": 10, "y": 70 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "popup",
+      "label": "Popup",
+      "callback_id": "IR D Popup",
+      "position": { "x": 90, "y": 70 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "option",
+      "label": "Option",
+      "callback_id": "IR D Option",
+      "position": { "x": 170, "y": 70 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "return",
+      "label": "Return",
+      "callback_id": "IR D Return",
+      "position": { "x": 250, "y": 70 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "callback_id": "IR D Display",
+      "position": { "x": 10, "y": 130 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    },
+    {
+      "id": "audio",
+      "label": "Audio",
+      "callback_id": "IR D Audio",
+      "position": { "x": 90, "y": 130 },
+      "size": { "width": 60, "height": 40 },
+      "style": { "background_color": "#1976D2", "text_color": "#FFFFFF" }
+    }
+  ]
+}

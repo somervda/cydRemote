@@ -1,5 +1,6 @@
 {
   "screen_id": "channels",
+  "swap_with": "fios.json",
   "resolution": {
     "width": 320,
     "height": 240
